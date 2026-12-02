@@ -75,14 +75,34 @@ export async function findMedia(_: IpcMainInvokeEvent, id: string): Promise<Medi
     return media;
 }
 
+/**
+ * The pin a pin.it short link leads to. Its redirects are followed by hand: net.fetch follows
+ * them too, but in Electron its answer doesn't say where it ended up.
+ */
+function followShortLink(url: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const req = net.request({ url, redirect: "manual" });
+        req.on("redirect", (_status, _method, to) => {
+            if (new URL(to).pathname.startsWith("/pin/")) {
+                resolve(to);
+                req.abort();
+            } else req.followRedirect();
+        });
+        req.on("response", () => {
+            reject(new Error("That isn't a link to a pin."));
+            req.abort();
+        });
+        req.on("error", reject);
+        req.end();
+    });
+}
+
 /** The pin id in a link to Pinterest. A pin.it short link is followed to the pin it stands for. */
 async function pinId(link: string) {
     const url = new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`);
     if (url.hostname === "pin.it") {
         if (!/^\/[A-Za-z0-9]+\/?$/.test(url.pathname)) throw new Error("That isn't a link to a pin.");
-        const res = await net.fetch(`https://pin.it${url.pathname}`);
-        await res.body?.cancel();
-        return pinId(res.url);
+        return pinId(await followShortLink(`https://pin.it${url.pathname}`));
     }
     if (!/(^|\.)pinterest\.[a-z.]+$/.test(url.hostname)) throw new Error("That isn't a link to a pin.");
     // /pin/123/ or /pin/some-title--123/
@@ -94,7 +114,7 @@ async function pinId(link: string) {
 /** The MP4 with the largest picture in one of Pinterest's video_list objects */
 function bestMp4(list: Record<string, any> | undefined): string | undefined {
     return Object.values(list ?? {})
-        .filter(v => /\.mp4$/.test(new URL(v?.url ?? "https://x/").pathname))
+        .filter(v => /\.mp4(\?|$)/.test(v?.url ?? ""))
         .sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0]?.url;
 }
 
