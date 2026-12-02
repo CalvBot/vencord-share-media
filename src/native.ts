@@ -149,7 +149,7 @@ function findFfmpeg() {
 async function toGif(mp4: Uint8Array): Promise<Uint8Array | null> {
     const ffmpeg = findFfmpeg();
     if (!ffmpeg) return null;
-    const dir = await mkdtemp(join(tmpdir(), "xmedia-"));
+    const dir = await mkdtemp(join(tmpdir(), "sharemedia-"));
     try {
         await writeFile(join(dir, "in.mp4"), mp4);
         // The quotes keep ffmpeg from reading the comma inside min() as the end of the filter

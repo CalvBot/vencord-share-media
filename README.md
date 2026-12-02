@@ -1,10 +1,10 @@
-# XMedia
+# ShareMedia
 
-A Vencord plugin. `/x <link>` posts the video, GIF or images from a post on X or a pin on Pinterest as files.
+A Vencord plugin. `/share <link>` posts the video, GIF or images from a post on X or a pin on Pinterest as files.
 
 ```
-/x https://x.com/i/status/1234567890123456789
-/x https://pin.it/5Sk3k1Qkh
+/share https://x.com/i/status/1234567890123456789
+/share https://pin.it/5Sk3k1Qkh
 ```
 
 ## Install

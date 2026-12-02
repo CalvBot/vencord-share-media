@@ -4,17 +4,17 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-// Adds /x <link to a post on X or a pin on Pinterest>: posts its media as the original files
+// Adds /share <link to a post on X or a pin on Pinterest>: posts its media as the original files
 // (video, GIF or images), so they play in Discord itself and stay when the post is gone.
 
 import { ApplicationCommandInputType, ApplicationCommandOptionType, findOption, sendBotMessage } from "@api/Commands";
-import { definePluginSettings } from "@api/Settings";
+import { definePluginSettings, migratePluginSettings } from "@api/Settings";
 import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType, PluginNative } from "@utils/types";
 import { DraftType, UploadHandler } from "@webpack/common";
 
-const logger = new Logger("XMedia");
-const Native = VencordNative.pluginHelpers.XMedia as PluginNative<typeof import("./native")>;
+const logger = new Logger("ShareMedia");
+const Native = VencordNative.pluginHelpers.ShareMedia as PluginNative<typeof import("./native")>;
 
 const settings = definePluginSettings({
     sendRightAway: {
@@ -39,14 +39,17 @@ function isPin(link: string) {
     return /^(?:https?:\/\/)?(?:[\w-]+\.)*(?:pinterest\.[a-z.]+|pin\.it)\//i.test(link.trim());
 }
 
+// Its name until it took Pinterest links too; this keeps whether it is on, and its settings
+migratePluginSettings("ShareMedia", "XMedia");
+
 export default definePlugin({
-    name: "XMedia",
-    description: "Adds /x <link>: posts the video, GIF or images of a post on X or a pin on Pinterest as the original files.",
+    name: "ShareMedia",
+    description: "Adds /share <link>: posts the video, GIF or images of a post on X or a pin on Pinterest as the original files.",
     authors: [{ name: "CalvBot", id: 0n }],
     settings,
 
     commands: [{
-        name: "x",
+        name: "share",
         description: "Post the video, GIF or images of a post on X or a pin on Pinterest as files",
         inputType: ApplicationCommandInputType.BUILT_IN,
         options: [{
