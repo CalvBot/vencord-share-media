@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-// Adds /x <link to a post on X>: posts that post's media as the original files (video, GIF or
-// images), so they play in Discord itself and stay when the post is gone.
+// Adds /x <link to a post on X or a pin on Pinterest>: posts its media as the original files
+// (video, GIF or images), so they play in Discord itself and stay when the post is gone.
 
 import { ApplicationCommandInputType, ApplicationCommandOptionType, findOption, sendBotMessage } from "@api/Commands";
 import { definePluginSettings } from "@api/Settings";
@@ -34,28 +34,38 @@ function postId(link: string) {
     return /(?:^|\/status(?:es)?\/)(\d{5,20})(?:\D|$)/.exec(link.trim())?.[1];
 }
 
+/** A link to Pinterest: pinterest.com and its country sites, or a pin.it short link */
+function isPin(link: string) {
+    return /^(?:https?:\/\/)?(?:[\w-]+\.)*(?:pinterest\.[a-z.]+|pin\.it)\//i.test(link.trim());
+}
+
 export default definePlugin({
     name: "XMedia",
-    description: "Adds /x <link>: posts the video, GIF or images of a post on X as the original files.",
+    description: "Adds /x <link>: posts the video, GIF or images of a post on X or a pin on Pinterest as the original files.",
     authors: [{ name: "CalvBot", id: 0n }],
     settings,
 
     commands: [{
         name: "x",
-        description: "Post the video, GIF or images of a post on X as files",
+        description: "Post the video, GIF or images of a post on X or a pin on Pinterest as files",
         inputType: ApplicationCommandInputType.BUILT_IN,
         options: [{
             name: "link",
-            description: "Link to the post, like https://x.com/i/status/123",
+            description: "Link to the post or pin, like https://x.com/i/status/123 or https://pin.it/abc",
             type: ApplicationCommandOptionType.STRING,
             required: true,
         }],
         execute: async (opts, ctx) => {
             const say = (content: string) => sendBotMessage(ctx.channel.id, { content });
             try {
-                const id = postId(findOption(opts, "link", ""));
-                if (!id) return say("That isn't a link to a post on X.");
-                const media = await Native.findMedia(id);
+                const link = findOption(opts, "link", "");
+                let media;
+                if (isPin(link)) media = await Native.findPinMedia(link.trim());
+                else {
+                    const id = postId(link);
+                    if (!id) return say("That isn't a link to a post on X or a pin on Pinterest.");
+                    media = await Native.findMedia(id);
+                }
                 if (!media.length) return say("That post has no video, GIF or image.");
                 const files: File[] = [];
                 for (const m of media) {
